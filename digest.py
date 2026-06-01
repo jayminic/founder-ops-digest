@@ -1,7 +1,7 @@
 """
-Weekly Fashion Industry Digest
-Scrapes articles from fashion sources, scores them by keyword relevance,
-and emails a curated digest every Monday morning.
+Founder Ops Intelligence Digest
+Scrapes articles from business, AI, and operations sources, scores them by
+keyword relevance, and emails a curated digest every Monday and Thursday.
 """
 
 import os
@@ -25,9 +25,13 @@ KEYWORDS: list[str] = [
     kw.strip()
     for kw in os.getenv(
         "KEYWORDS",
-        "AI,artificial intelligence,merchandising,analytics,data,machine learning,"
-        "personalisation,personalization,demand forecasting,inventory,pricing,retail tech,"
-        "fashion tech,sustainability,supply chain",
+        "AI workflow,business automation,operations,SOP,standard operating procedure,"
+        "workflow design,process documentation,founder,boutique agency,solopreneur,"
+        "delegation,business systems,AI tools,productivity,small business,operations consultant,"
+        "workflow optimisation,workflow optimization,client onboarding,project management,"
+        "Notion,Airtable,operating system,business infrastructure,systems thinking,"
+        "founder-led,premium service,creative studio,interior design,aesthetic clinic,"
+        "jewellery brand,lifestyle brand,e-commerce founder",
     ).split(",")
     if kw.strip()
 ]
@@ -35,28 +39,33 @@ KEYWORDS: list[str] = [
 # Each source: (display_name, rss_url | None, scrape_url | None)
 SOURCES: list[tuple[str, str | None, str | None]] = [
     (
-        "Vogue",
-        "https://www.vogue.com/feed/rss",
+        "Harvard Business Review",
+        "https://feeds.hbr.org/harvardbusiness",
         None,
     ),
     (
-        "Vogue Business",
-        "https://www.voguebusiness.com/rss",
+        "Inc.",
+        "https://www.inc.com/rss",
         None,
     ),
     (
-        "Business of Fashion",
-        None,  # BoF requires a subscription for RSS; we scrape the news page
-        "https://www.businessoffashion.com/news/",
-    ),
-    (
-        "Women's Wear Daily",
-        "https://wwd.com/feed/",
+        "Fast Company",
+        "https://www.fastcompany.com/latest/rss",
         None,
     ),
     (
-        "TheIndustry.fashion",
-        "https://theindustry.fashion/feed/",
+        "Entrepreneur",
+        "https://feeds.feedburner.com/entrepreneur/latest",
+        None,
+    ),
+    (
+        "The Next Web",
+        "https://thenextweb.com/feed/",
+        None,
+    ),
+    (
+        "Ness Labs",
+        "https://nesslabs.com/feed",
         None,
     ),
 ]
@@ -69,7 +78,8 @@ SMTP_HOST: str = os.environ.get("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT: int = int(os.environ.get("SMTP_PORT", "587"))
 
 # Only include articles published within the last N days
-LOOKBACK_DAYS: int = int(os.environ.get("LOOKBACK_DAYS", "7"))
+# Set to 4 to avoid overlap between Monday and Thursday runs
+LOOKBACK_DAYS: int = int(os.environ.get("LOOKBACK_DAYS", "4"))
 
 # Minimum keyword relevance score (0–100) to include an article
 MIN_SCORE: int = int(os.environ.get("MIN_SCORE", "1"))
@@ -115,8 +125,8 @@ def score_article(article: Article, keywords: list[str]) -> Article:
 
 HEADERS = {
     "User-Agent": (
-        "Mozilla/5.0 (compatible; FashionDigestBot/1.0; "
-        "+https://github.com/your-org/fashion-digest)"
+        "Mozilla/5.0 (compatible; FounderOpsDigestBot/1.0; "
+        "+https://github.com/your-org/founder-ops-digest)"
     )
 }
 
@@ -172,43 +182,7 @@ def fetch_rss(source_name: str, rss_url: str) -> list[Article]:
     except Exception as exc:
         log.warning("Failed to fetch RSS for %s: %s", source_name, exc)
 
-    log.info("  → %d articles (last %d days)", len(articles), LOOKBACK_DAYS)
-    return articles
-
-
-def fetch_scrape_bof(source_name: str, url: str) -> list[Article]:
-    """
-    Scrape Business of Fashion news listing page.
-    BoF blocks most RSS clients; this grabs headline cards from the news page.
-    """
-    log.info("SCRAPE %-23s %s", source_name, url)
-    articles: list[Article] = []
-
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=15)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-
-        # BoF renders article cards with <article> tags or <a> links with headlines
-        for tag in soup.select("article a[href], h2 a[href], h3 a[href]"):
-            href = tag.get("href", "")
-            title = tag.get_text(strip=True)
-            if not title or len(title) < 15:
-                continue
-            if not href.startswith("http"):
-                href = "https://www.businessoffashion.com" + href
-            # Deduplicate
-            if any(a.url == href for a in articles):
-                continue
-            articles.append(
-                Article(title=title, url=href, source=source_name)
-            )
-            if len(articles) >= 40:
-                break
-    except Exception as exc:
-        log.warning("Failed to scrape %s: %s", source_name, exc)
-
-    log.info("  → %d articles scraped", len(articles))
+    log.info("  -> %d articles (last %d days)", len(articles), LOOKBACK_DAYS)
     return articles
 
 
@@ -222,8 +196,6 @@ def collect_articles() -> list[Article]:
     for source_name, rss_url, scrape_url in SOURCES:
         if rss_url:
             all_articles.extend(fetch_rss(source_name, rss_url))
-        elif scrape_url:
-            all_articles.extend(fetch_scrape_bof(source_name, scrape_url))
 
     # Score and filter
     scored = [score_article(a, KEYWORDS) for a in all_articles]
@@ -233,7 +205,7 @@ def collect_articles() -> list[Article]:
     relevant.sort(key=lambda a: (-a.score, a.source))
 
     log.info(
-        "Total collected: %d  |  Relevant (score≥%d): %d",
+        "Total collected: %d  |  Relevant (score>=%d): %d",
         len(all_articles),
         MIN_SCORE,
         len(relevant),
@@ -247,15 +219,15 @@ def collect_articles() -> list[Article]:
 
 def _keyword_badges(keywords: list[str]) -> str:
     return "".join(
-        f'<span style="display:inline-block;background:#f0e6ff;color:#5b21b6;'
+        f'<span style="display:inline-block;background:#e0f2fe;color:#0369a1;'
         f'font-size:11px;padding:2px 8px;border-radius:999px;margin:2px;">{kw}</span>'
         for kw in keywords
     )
 
 
 def build_html(articles: list[Article]) -> str:
-    week_ending = datetime.utcnow().strftime("%d %B %Y")
-    
+    run_date = datetime.utcnow().strftime("%d %B %Y")
+
     # Group by source
     by_source: dict[str, list[Article]] = {}
     for a in articles:
@@ -273,17 +245,17 @@ def build_html(articles: list[Article]) -> str:
                    text-decoration:none;line-height:1.4;">{a.title}</a><br>
                 {published_str}
                 <div style="margin-top:6px;">{_keyword_badges(a.matched_keywords)}</div>
-                {f'<p style="margin:8px 0 0;font-size:13px;color:#6b7280;line-height:1.5;">{a.summary[:220]}…</p>' if a.summary else ""}
+                {f'<p style="margin:8px 0 0;font-size:13px;color:#6b7280;line-height:1.5;">{a.summary[:220]}...</p>' if a.summary else ""}
               </td>
             </tr>"""
 
         source_blocks += f"""
         <tr>
           <td style="padding:24px 0 4px;">
-            <h2 style="margin:0;font-size:17px;font-weight:700;color:#7c3aed;
+            <h2 style="margin:0;font-size:17px;font-weight:700;color:#0369a1;
                letter-spacing:0.03em;text-transform:uppercase;">{source}
                <span style="font-size:12px;font-weight:400;color:#9ca3af;">
-                 — {len(arts)} article{"s" if len(arts) != 1 else ""}</span>
+                 -- {len(arts)} article{"s" if len(arts) != 1 else ""}</span>
             </h2>
           </td>
         </tr>
@@ -293,7 +265,7 @@ def build_html(articles: list[Article]) -> str:
     if not source_blocks:
         source_blocks = """
         <tr><td style="padding:40px;text-align:center;color:#9ca3af;">
-          No relevant articles found this week.
+          No relevant articles found this period.
         </td></tr>"""
 
     keywords_str = ", ".join(KEYWORDS)
@@ -310,20 +282,20 @@ def build_html(articles: list[Article]) -> str:
 
         <!-- Header -->
         <tr>
-          <td style="background:linear-gradient(135deg,#7c3aed 0%,#a78bfa 100%);
+          <td style="background:linear-gradient(135deg,#0369a1 0%,#38bdf8 100%);
                      padding:32px 40px;text-align:center;">
             <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;
-                       letter-spacing:0.02em;">✦ Fashion Industry Digest</h1>
-            <p style="margin:8px 0 0;color:#ede9fe;font-size:14px;">
-              Week ending {week_ending} &nbsp;·&nbsp; {len(articles)} relevant articles
+                       letter-spacing:0.02em;">Founder Ops Intelligence</h1>
+            <p style="margin:8px 0 0;color:#e0f2fe;font-size:14px;">
+              {run_date} &nbsp;·&nbsp; {len(articles)} relevant articles
             </p>
           </td>
         </tr>
 
         <!-- Keywords bar -->
         <tr>
-          <td style="background:#faf5ff;padding:12px 40px;border-bottom:1px solid #ede9fe;">
-            <p style="margin:0;font-size:12px;color:#7c3aed;">
+          <td style="background:#f0f9ff;padding:12px 40px;border-bottom:1px solid #bae6fd;">
+            <p style="margin:0;font-size:12px;color:#0369a1;">
               <strong>Tracking:</strong> {keywords_str}
             </p>
           </td>
@@ -343,7 +315,7 @@ def build_html(articles: list[Article]) -> str:
           <td style="background:#f9fafb;padding:20px 40px;text-align:center;
                      border-top:1px solid #f3f4f6;">
             <p style="margin:0;font-size:12px;color:#9ca3af;">
-              Generated automatically every Monday · Powered by Python + GitHub Actions
+              Delivered every Monday and Thursday · Powered by Python and GitHub Actions
             </p>
           </td>
         </tr>
@@ -356,9 +328,9 @@ def build_html(articles: list[Article]) -> str:
 
 
 def build_plain(articles: list[Article]) -> str:
-    week_ending = datetime.utcnow().strftime("%d %B %Y")
+    run_date = datetime.utcnow().strftime("%d %B %Y")
     lines = [
-        f"FASHION INDUSTRY DIGEST — Week ending {week_ending}",
+        f"FOUNDER OPS INTELLIGENCE -- {run_date}",
         f"{len(articles)} relevant articles",
         "=" * 60,
         "",
@@ -367,7 +339,7 @@ def build_plain(articles: list[Article]) -> str:
     for a in articles:
         if a.source != current_source:
             current_source = a.source
-            lines += ["", f"── {a.source.upper()} ──", ""]
+            lines += ["", f"-- {a.source.upper()} --", ""]
         lines += [
             f"  {a.title}",
             f"  {a.url}",
@@ -388,8 +360,8 @@ def send_email(articles: list[Article]) -> None:
             "EMAIL_SENDER, EMAIL_PASSWORD, and EMAIL_RECIPIENT must all be set."
         )
 
-    week_ending = datetime.utcnow().strftime("%d %b %Y")
-    subject = f"✦ Fashion Digest — {week_ending} ({len(articles)} articles)"
+    run_date = datetime.utcnow().strftime("%d %b %Y")
+    subject = f"Founder Ops Intelligence -- {run_date} ({len(articles)} articles)"
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
@@ -399,7 +371,7 @@ def send_email(articles: list[Article]) -> None:
     msg.attach(MIMEText(build_plain(articles), "plain"))
     msg.attach(MIMEText(build_html(articles), "html"))
 
-    log.info("Connecting to %s:%s …", SMTP_HOST, SMTP_PORT)
+    log.info("Connecting to %s:%s ...", SMTP_HOST, SMTP_PORT)
     with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
         server.ehlo()
         server.starttls()
@@ -414,11 +386,11 @@ def send_email(articles: list[Article]) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
-    log.info("Starting Fashion Digest — %s UTC", datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
+    log.info("Starting Founder Ops Digest -- %s UTC", datetime.utcnow().strftime("%Y-%m-%d %H:%M"))
     articles = collect_articles()
 
     if not articles:
-        log.warning("No relevant articles found — sending empty digest anyway.")
+        log.warning("No relevant articles found -- sending empty digest anyway.")
 
     send_email(articles)
     log.info("Done.")
