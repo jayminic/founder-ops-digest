@@ -31,8 +31,7 @@ KEYWORDS: list[str] = [
         "team growing,fully booked,waitlist,expanding,six figures,revenue growth,"
         # Sector signals
         "interior design,aesthetic clinic,boutique agency,creative studio,"
-        "jewellery brand,lifestyle brand,independent consultant,stylist,personal brand,"
-        "premium service,luxury brand,small business owner,solopreneur, founder-led, female-founded, women-founded, women-led,"
+        "jewellery brand,independent consultant,stylist,small business owner,solopreneur,"
         # Problem signals
         "client experience,inconsistent,onboarding,behind the scenes,disorganised,"
         "disorganized,manual process,chaotic,overwhelm,backend,admin,burnout,"
@@ -57,8 +56,13 @@ SOURCES: list[tuple[str, str | None, str | None]] = [
         None,
     ),
     (
-        "Drapers",
-        "https://www.drapersonline.com/rss",
+        "It's Nice That",
+        "https://www.itsnicethat.com/feed",
+        None,
+    ),
+    (
+        "Monocle",
+        "https://monocle.com/feed/",
         None,
     ),
     (
