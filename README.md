@@ -1,20 +1,23 @@
 # ✦ Founder Ops Intelligence Digest
 
-A Python script that scrapes business and AI publications, scores articles
-by keyword relevance, and emails you a curated HTML digest every Monday and Thursday morning.
+A Python script that scrapes publications covering boutique businesses and creative sectors,
+scores articles by keyword relevance, and emails you a curated HTML digest every Monday
+and Thursday morning.
+
+Goal: spot client pain points and emerging trends in founder-led premium businesses.
 
 ---
 
 ## Sources covered
 
-| Publication | Method |
+| Publication | Focus |
 |---|---|
-| Harvard Business Review | RSS |
-| Inc. | RSS |
-| Fast Company | RSS |
-| Entrepreneur | RSS |
-| The Next Web | RSS |
-| Ness Labs | RSS |
+| Courier Media | Independent and founder-led businesses |
+| Design Week | Creative studios and design industry |
+| Drapers | Fashion and retail founders |
+| Professional Jeweller | Jewellery brands and independent retailers |
+| Aesthetics Journal | Aesthetic clinics and premium wellness |
+| Sifted | European founders and startups |
 
 ---
 
@@ -64,6 +67,17 @@ Each article's title and summary are checked against every keyword using
 whole-word regex matching. Each unique keyword hit adds **10 points**.
 Only articles scoring `≥ MIN_SCORE` (default 1, i.e. at least one hit) are
 included. Articles are sorted highest-score-first within each source.
+
+---
+
+## Keyword strategy
+
+Keywords are grouped into four signal types:
+
+- **Pain and overwhelm** — founder burnout, delegation, overwhelmed, fully booked, first hire
+- **Sector** — interior design, aesthetic clinic, boutique agency, jewellery brand, lifestyle brand
+- **Problem** — client experience, inconsistent, onboarding, manual process, hard to scale
+- **Opportunity** — AI tools, automation, systems, operations, workflow, streamline
 
 ---
 
