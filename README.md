@@ -14,7 +14,8 @@ Goal: spot client pain points and emerging trends in founder-led premium busines
 |---|---|
 | Courier Media | Independent and founder-led businesses |
 | Design Week | Creative studios and design industry |
-| Drapers | Fashion and retail founders |
+| It's Nice That | Independent creative studios and makers |
+| Monocle | Independent businesses and creative entrepreneurs |
 | Professional Jeweller | Jewellery brands and independent retailers |
 | Aesthetics Journal | Aesthetic clinics and premium wellness |
 | Sifted | European founders and startups |
@@ -50,6 +51,79 @@ and add:
 > `SMTP_PORT` to `587` as additional secrets or directly in the workflow file.
 
 ### 3. Customise keywords (optional)
+
+Edit the `KEYWORDS` list at the top of `digest.py`, **or** uncomment and edit
+the `KEYWORDS` env var in `.github/workflows/biweekly_digest.yml` - no Python
+needed.
+
+### 4. Test it immediately
+
+Trigger a manual run from **Actions → Founder Ops Intelligence Digest → Run workflow**.
+
+---
+
+## How scoring works
+
+Each article's title and summary are checked against every keyword using
+whole-word regex matching. Each unique keyword hit adds **10 points**.
+Only articles scoring `≥ MIN_SCORE` (default 1, i.e. at least one hit) are
+included. Articles are sorted highest-score-first within each source.
+
+---
+
+## Keyword strategy
+
+Keywords are grouped into four signal types:
+
+- **Pain and overwhelm** — founder burnout, delegation, overwhelmed, fully booked, first hire
+- **Sector** — interior design, aesthetic clinic, boutique agency, jewellery brand, lifestyle brand
+- **Problem** — client experience, inconsistent, onboarding, manual process, hard to scale
+- **Opportunity** — AI tools, automation, systems, operations, workflow, streamline
+
+---
+
+## Configuration reference
+
+All settings can be overridden with environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `KEYWORDS` | see `digest.py` | Comma-separated keyword list |
+| `LOOKBACK_DAYS` | `4` | Only include articles from the last N days |
+| `MIN_SCORE` | `1` | Minimum relevance score to include |
+| `SMTP_HOST` | `smtp.gmail.com` | SMTP server |
+| `SMTP_PORT` | `587` | SMTP port |
+
+> `LOOKBACK_DAYS` is set to `4` (rather than `7`) to avoid duplicate articles
+> between the Monday and Thursday runs.
+
+---
+
+## Running locally
+
+```bash
+pip install -r requirements.txt
+
+export EMAIL_SENDER="you@gmail.com"
+export EMAIL_PASSWORD="xxxx xxxx xxxx xxxx"   # App Password
+export EMAIL_RECIPIENT="you@example.com"
+
+python digest.py
+```
+
+---
+
+## Repo structure
+
+```
+.
+├── digest.py                          # Main script
+├── requirements.txt                   # Python deps
+├── .github/
+│   └── workflows/
+│       └── biweekly_digest.yml        # GitHub Actions schedule
+└── README.md
+```
 
 Edit the `KEYWORDS` list at the top of `digest.py`, **or** uncomment and edit
 the `KEYWORDS` env var in `.github/workflows/biweekly_digest.yml` - no Python
