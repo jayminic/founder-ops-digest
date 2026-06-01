@@ -1,7 +1,8 @@
 """
 Founder Ops Intelligence Digest
-Scrapes articles from business, AI, and operations sources, scores them by
+Scrapes articles from boutique business and creative sector sources, scores them by
 keyword relevance, and emails a curated digest every Monday and Thursday.
+Goal: spot client pain points and trends in founder-led premium businesses.
 """
 
 import os
@@ -25,13 +26,20 @@ KEYWORDS: list[str] = [
     kw.strip()
     for kw in os.getenv(
         "KEYWORDS",
-        "AI workflow,business automation,operations,SOP,standard operating procedure,"
-        "workflow design,process documentation,founder,boutique agency,solopreneur,"
-        "delegation,business systems,AI tools,productivity,small business,operations consultant,"
-        "workflow optimisation,workflow optimization,client onboarding,project management,"
-        "Notion,Airtable,operating system,business infrastructure,systems thinking,"
-        "founder-led,premium service,creative studio,interior design,aesthetic clinic,"
-        "jewellery brand,lifestyle brand,e-commerce founder",
+        # Pain and overwhelm signals
+        "founder burnout,scaling,delegation,overwhelmed,capacity,hiring,first hire,"
+        "team growing,fully booked,waitlist,expanding,six figures,revenue growth,"
+        # Sector signals
+        "interior design,aesthetic clinic,boutique agency,creative studio,"
+        "jewellery brand,lifestyle brand,independent consultant,stylist,personal brand,"
+        "premium service,luxury brand,small business owner,solopreneur, founder-led, female-founded, women-founded, women-led,"
+        # Problem signals
+        "client experience,inconsistent,onboarding,behind the scenes,disorganised,"
+        "disorganized,manual process,chaotic,overwhelm,backend,admin,burnout,"
+        "difficult to delegate,hard to scale,growing pains,"
+        # Opportunity signals
+        "AI tools,automation,systems,operations,workflow,process,productivity,"
+        "business infrastructure,streamline,efficiency",
     ).split(",")
     if kw.strip()
 ]
@@ -39,33 +47,33 @@ KEYWORDS: list[str] = [
 # Each source: (display_name, rss_url | None, scrape_url | None)
 SOURCES: list[tuple[str, str | None, str | None]] = [
     (
-        "Harvard Business Review",
-        "https://feeds.hbr.org/harvardbusiness",
+        "Courier Media",
+        "https://couriermedia.co/feed/",
         None,
     ),
     (
-        "Inc.",
-        "https://www.inc.com/rss",
+        "Design Week",
+        "https://www.designweek.co.uk/feed/",
         None,
     ),
     (
-        "Fast Company",
-        "https://www.fastcompany.com/latest/rss",
+        "Drapers",
+        "https://www.drapersonline.com/rss",
         None,
     ),
     (
-        "Entrepreneur",
-        "https://feeds.feedburner.com/entrepreneur/latest",
+        "Professional Jeweller",
+        "https://www.professionaljeweller.com/feed/",
         None,
     ),
     (
-        "The Next Web",
-        "https://thenextweb.com/feed/",
+        "Aesthetics Journal",
+        "https://aestheticsjournal.com/feed/",
         None,
     ),
     (
-        "Ness Labs",
-        "https://nesslabs.com/feed",
+        "Sifted",
+        "https://sifted.eu/feed/",
         None,
     ),
 ]
